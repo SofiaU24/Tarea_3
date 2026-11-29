@@ -18,20 +18,49 @@ WFC::WFC(const std::vector<std::string>& muestra, unsigned int semilla) : rng(se
     construirReglas();
 }
 
-// TODO 1: recorrer la muestra con una ventana de N x N
-// Pista a) ¿Hasta qué x e y puede llegar la ventana sin salirse?
-// Pista b) muestra[y].substr(x, N) te da una fila del patrón; une N filas.
-// Pista c) Busca el patrón con std::find en 'patrones'. Si es nuevo, agrégalo
-//          con peso 1; si ya existe, suma 1 a su peso.
-void WFC::extraerPatrones(const std::vector<std::string>& muestra) {}
+void WFC::extraerPatrones(const std::vector<std::string>& muestra) {
+	int alto = static_cast<int>(muestra.size());
+	int ancho = static_cast<int>(muestra[0].size());
 
-// TODO 2: ¿coinciden a y b si b está desplazado una casilla en dirección d?
-// Pista a) La casilla (x, y) de a corresponde a (x - DX[d], y - DY[d]) de b.
-// Pista b) Compara solo si esa casilla cae dentro de b (zona solapada).
-// Pista c) Basta una diferencia para retornar false.
-// Pista d) La casilla (x, y) de un patrón está en el índice y * N + x.
+    for (int y = 0; y + N <= alto; y++) {
+        for (int x = 0; x + N <= ancho; x++) {
+            //armar el patron de NxN
+            std::string patron;
+            for (int j = 0; j < N; j++) {
+                patron += muestra[y + j].substr(x, N);
+            }
+
+            //ver si ya estaba
+            auto it = std::find(patrones.begin(), patrones.end(), patron);
+            if (it == patrones.end()) {
+                patrones.push_back(patron);
+                pesos.push_back(1);
+            }
+            else {
+                int indice = static_cast<int>(it - patrones.begin());
+				pesos[indice]++;
+            }
+        }
+    }
+
+}
+
 bool WFC::encajan(const std::string& a, const std::string& b, int d) const {
-    return false;
+    //recorrer patron
+    for (int y = 0; y < N; y++) {
+        for (int x = 0; x < N; x++) {
+            //posicion de casilla vista desde b 
+			int bx = x - DX[d];
+			int by = y - DY[d];
+
+            //si cae fuera de b, no hay solapamiento
+            if (bx < 0 || bx >= N || by < 0 || by >= N) continue;
+
+			//en zona solapada los caracteres deben coincidir
+			if (a[y * N + x] != b[by * N + bx]) return false;
+        }
+    }
+    return true; //sin diferencia
 }
 
 // Precalcula qué patrones pueden ser vecinos (el "propagador")
@@ -65,17 +94,56 @@ double WFC::entropia(int x, int y) const {
     return std::log(suma) - sumaLog / suma;
 }
 
-// TODO 3 (Observe): celda sin colapsar con menor entropía
-// Pista: es tu findLowestEntropyCell. Guarda la celda en mejorX y mejorY,
-// y retorna false si ya no queda ninguna.
+
 bool WFC::buscarCelda(int& mejorX, int& mejorY) {
-    return false;
+	double menorEntropia = std::numeric_limits<double>::max();
+    std::uniform_real_distribution<double> ruido(0.0, 1e-6); // para desempatar
+    bool encontrada = false;
+
+    for (int y = 0; y < alto; ++y) {
+        for (int x = 0; x < ancho; ++x) {
+            //Ignorar las celdas ya colapsadas
+            if (grid[y][x] != -1) continue;
+
+            //calcular su entropía
+            double e = entropia(x, y) + ruido(rng);
+
+            // guardar la menor
+            if (e < menorEntropia) {
+                menorEntropia = e;
+                mejorX = x;
+                mejorY = y;
+                encontrada = true;
+            }
+        }
+    }
+    return encontrada; //ya no quedan celdas
 }
 
-// TODO 4 (Collapse): elegir un patrón posible según su peso
-// Pista: es tu collapseCell, usando pesos[t] como peso de cada candidato.
 int WFC::colapsar(int x, int y) {
-    return -1;
+    //juntar los patrones posibles y sus pesos
+    std::vector<int> candidatos;
+    std::vector<int> pesosCandidatos;
+    for (int t = 0; t < numPatrones(); ++t) {
+        if (dominios[y][x][t]) {
+            candidatos.push_back(t);
+            pesosCandidatos.push_back(pesos[t]);
+        }
+    }
+
+    //sin candidatos hay contradicción
+    if (candidatos.empty()) return -1;
+
+    //sorteo ponderado: los patrones frecuentes salen más
+    std::discrete_distribution<int> dist(pesosCandidatos.begin(), pesosCandidatos.end());
+    int elegido = candidatos[dist(rng)];
+
+    // dejar solo el elegido en el dominio y guardarlo en la grilla
+    std::fill(dominios[y][x].begin(), dominios[y][x].end(), false);
+    dominios[y][x][elegido] = true;
+    grid[y][x] = elegido;
+
+    return elegido;
 }
 
 // Propagate (flood fill), igual que en tu lab

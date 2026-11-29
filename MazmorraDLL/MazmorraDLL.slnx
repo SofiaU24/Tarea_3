@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="MazmorraDLL/MazmorraDLL.vcxproj" />
+  <Project Path="MazmorraDLL/MazmorraDLL.vcxproj" Id="cda0a505-c5ad-4218-ba66-32102125d7e1" />
 </Solution>
