@@ -1,0 +1,16 @@
+# Unity: se regeneran solos
+Tarea3_Mazmorras/[Ll]ibrary/
+Tarea3_Mazmorras/[Tt]emp/
+Tarea3_Mazmorras/[Oo]bj/
+Tarea3_Mazmorras/[Ll]ogs/
+Tarea3_Mazmorras/[Uu]ser[Ss]ettings/
+Tarea3_Mazmorras/[Bb]uild*/
+Tarea3_Mazmorras/.vs/
+Tarea3_Mazmorras/*.csproj
+Tarea3_Mazmorras/*.sln
+Tarea3_Mazmorras/*.slnx
+
+# Visual Studio: archivos de compilación
+MazmorraDLL/**/.vs/
+MazmorraDLL/**/x64/
+*.user
